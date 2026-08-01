@@ -1,0 +1,235 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Parqueos y Espacios</ion-title>
+    <ion-buttons slot="end">
+      <ion-button *ngIf="segmenteSeleccionado === 'parqueos'" (click)="abrirModalNuevoParqueo()">
+        <ion-icon slot="start" name="add-circle-outline"></ion-icon>
+        Nuevo Parqueo
+      </ion-button>
+      <ion-button *ngIf="segmenteSeleccionado === 'espacios'" (click)="abrirModalNuevoEspacio()">
+        <ion-icon slot="start" name="add-circle-outline"></ion-icon>
+        Nuevo Espacio
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+
+  <ion-toolbar color="primary">
+    <ion-segment [(ngModel)]="segmenteSeleccionado">
+      <ion-segment-button value="parqueos">
+        <ion-label>Parqueos (Sedes)</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="espacios">
+        <ion-label>Espacios de Estacionamiento</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page-bg ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="cargarDatos($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div *ngIf="cargando" class="spinner-container">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p>Cargando información de parqueos...</p>
+  </div>
+
+  <div *ngIf="!cargando">
+    <!-- PESTAÑA PARQUEOS -->
+    <div *ngIf="segmenteSeleccionado === 'parqueos'">
+      <div class="header-section">
+        <h2>Sedes de Parqueos</h2>
+        <ion-badge color="primary">{{ parqueos.length }} Parqueos</ion-badge>
+      </div>
+
+      <ion-card *ngFor="let p of parqueos" class="custom-card">
+        <ion-card-content>
+          <div class="card-header-row">
+            <div class="park-icon">
+              <ion-icon name="business"></ion-icon>
+            </div>
+            <div class="park-details">
+              <h3>{{ p.nombreParqueo }}</h3>
+              <p><ion-icon name="location-outline"></ion-icon> {{ p.direccion }}</p>
+              <p><ion-icon name="call-outline"></ion-icon> {{ p.telefono || 'Sin teléfono' }}</p>
+
+              <div class="capacity-bar">
+                <span>Disponibilidad: <strong>{{ p.espaciosDisponiblesCount }} / {{ p.capacidadTotal }}</strong> libres</span>
+              </div>
+            </div>
+            <div class="card-actions">
+              <ion-button fill="clear" color="tertiary" (click)="abrirModalEditarParqueo(p)" title="Editar Parqueo">
+                <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+              </ion-button>
+            </div>
+          </div>
+        </ion-card-content>
+      </ion-card>
+    </div>
+
+    <!-- PESTAÑA ESPACIOS -->
+    <div *ngIf="segmenteSeleccionado === 'espacios'">
+      <div class="header-section">
+        <h2>Espacios de Parqueo</h2>
+        <ion-badge color="secondary">{{ espacios.length }} Espacios Totales</ion-badge>
+      </div>
+
+      <ion-grid>
+        <ion-row>
+          <ion-col size="6" size-sm="4" size-md="3" size-lg="2.4" *ngFor="let e of espacios">
+            <div class="space-tile" [class.available]="e.disponible" [class.occupied]="!e.disponible">
+              <div class="space-header">
+                <span class="space-num">{{ e.numeroEspacio }}</span>
+                <ion-badge [color]="e.disponible ? 'success' : 'danger'">
+                  {{ e.disponible ? 'LIBRE' : 'OCUPADO' }}
+                </ion-badge>
+              </div>
+              <div class="space-body">
+                <small>{{ e.nombreParqueo }}</small>
+              </div>
+              <div class="space-footer">
+                <ion-button size="small" fill="clear" color="danger" (click)="eliminarEspacio(e)">
+                  <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+                </ion-button>
+              </div>
+            </div>
+          </ion-col>
+        </ion-row>
+      </ion-grid>
+    </div>
+  </div>
+
+  <!-- Modal Rediseñado para Crear/Editar Parqueo -->
+  <ion-modal [isOpen]="isParqueoModalOpen" (didDismiss)="cerrarModalParqueo()" class="custom-modal">
+    <ng-template>
+      <div class="modal-header-container">
+        <div class="modal-badge" [class.badge-edit]="modoEdicionParqueo" [class.badge-new]="!modoEdicionParqueo">
+          {{ modoEdicionParqueo ? '✏️ Modo Edición' : '✨ Nuevo Registro' }}
+        </div>
+        <h2>{{ modoEdicionParqueo ? 'Editar Información del Parqueo' : 'Registrar Nuevo Parqueo' }}</h2>
+        <p>{{ modoEdicionParqueo ? 'Actualice la dirección, nombre o capacidad total.' : 'Ingrese la información de la nueva sede.' }}</p>
+      </div>
+
+      <ion-content class="ion-padding">
+        <form [formGroup]="parqueoForm" (ngSubmit)="guardarParqueo()">
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="business-outline"></ion-icon> Nombre del Parqueo <span class="required-star">*</span>
+            </div>
+            <ion-input
+              formControlName="nombreParqueo"
+              type="text"
+              class="custom-field-input"
+              placeholder="Ej: Parqueo Central">
+            </ion-input>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="location-outline"></ion-icon> Dirección Completa <span class="required-star">*</span>
+            </div>
+            <ion-input
+              formControlName="direccion"
+              type="text"
+              class="custom-field-input"
+              placeholder="Ej: Av. Segunda, San José">
+            </ion-input>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="call-outline"></ion-icon> Teléfono
+            </div>
+            <ion-input
+              formControlName="telefono"
+              type="tel"
+              class="custom-field-input"
+              placeholder="Ej: 2222-1111">
+            </ion-input>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="speedometer-outline"></ion-icon> Capacidad Total (Mayor a 0) <span class="required-star">*</span>
+            </div>
+            <ion-input
+              formControlName="capacidadTotal"
+              type="number"
+              min="1"
+              class="custom-field-input"
+              placeholder="Ej: 20">
+            </ion-input>
+          </div>
+
+          <div class="modal-footer-actions">
+            <ion-button fill="outline" color="medium" (click)="cerrarModalParqueo()">
+              <ion-icon slot="start" name="close-circle-outline"></ion-icon>
+              Cancelar
+            </ion-button>
+            <ion-button type="submit" color="primary" class="save-btn">
+              <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+              {{ modoEdicionParqueo ? 'Guardar Cambios' : 'Crear Parqueo' }}
+            </ion-button>
+          </div>
+        </form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <!-- Modal Rediseñado para Crear Espacio -->
+  <ion-modal [isOpen]="isEspacioModalOpen" (didDismiss)="cerrarModalEspacio()" class="custom-modal">
+    <ng-template>
+      <div class="modal-header-container">
+        <div class="modal-badge badge-new">✨ Nuevo Espacio</div>
+        <h2>Agregar Espacio de Estacionamiento</h2>
+        <p>Asigne un número de espacio único a un parqueo existente.</p>
+      </div>
+
+      <ion-content class="ion-padding">
+        <form [formGroup]="espacioForm" (ngSubmit)="guardarEspacio()">
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="business-outline"></ion-icon> Seleccione el Parqueo <span class="required-star">*</span>
+            </div>
+            <ion-select
+              formControlName="parqueoId"
+              interface="action-sheet"
+              class="custom-field-input"
+              placeholder="Seleccione parqueo">
+              <ion-select-option *ngFor="let p of parqueos" [value]="p.parqueoId">
+                {{ p.nombreParqueo }}
+              </ion-select-option>
+            </ion-select>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="grid-outline"></ion-icon> Número o Identificador de Espacio <span class="required-star">*</span>
+            </div>
+            <ion-input
+              formControlName="numeroEspacio"
+              type="text"
+              class="custom-field-input"
+              placeholder="Ej: A-01, M-02">
+            </ion-input>
+          </div>
+
+          <div class="modal-footer-actions">
+            <ion-button fill="outline" color="medium" (click)="cerrarModalEspacio()">
+              <ion-icon slot="start" name="close-circle-outline"></ion-icon>
+              Cancelar
+            </ion-button>
+            <ion-button type="submit" color="primary" class="save-btn">
+              <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+              Crear Espacio
+            </ion-button>
+          </div>
+        </form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

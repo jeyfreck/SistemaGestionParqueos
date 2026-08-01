@@ -1,0 +1,185 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Gestión de Vehículos</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="abrirModalNuevo()">
+        <ion-icon slot="start" name="add-circle-outline"></ion-icon>
+        Nuevo Vehículo
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page-bg ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="cargarDatos($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div *ngIf="cargando" class="spinner-container">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p>Cargando lista de vehículos...</p>
+  </div>
+
+  <div *ngIf="!cargando">
+    <div class="header-section">
+      <h2>Vehículos Registrados</h2>
+      <ion-badge color="primary">{{ vehiculos.length }} Total</ion-badge>
+    </div>
+
+    <div *ngIf="vehiculos.length === 0" class="empty-state">
+      <ion-icon name="car-outline"></ion-icon>
+      <p>No hay vehículos registrados. Presione <strong>Nuevo Vehículo</strong> para registrar uno.</p>
+    </div>
+
+    <ion-card *ngFor="let v of vehiculos" class="custom-card">
+      <ion-card-content>
+        <div class="card-header-row">
+          <div class="placa-badge">
+            {{ v.placa }}
+          </div>
+          <div class="veh-details">
+            <h3>{{ v.marca }} {{ v.modelo }} <small>({{ v.color || 'Sin color' }})</small></h3>
+            <p><ion-icon name="person-outline"></ion-icon> Propietario: <strong>{{ v.nombreCliente || 'N/A' }}</strong></p>
+            <p><ion-icon name="pricetag-outline"></ion-icon> Tipo: <ion-badge color="secondary">{{ v.descripcionTipoVehiculo || 'General' }}</ion-badge></p>
+          </div>
+          <div class="card-actions">
+            <ion-button fill="clear" color="tertiary" (click)="abrirModalEditar(v)" title="Editar Vehículo">
+              <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+            </ion-button>
+            <ion-button fill="clear" color="danger" (click)="eliminarVehiculo(v)" title="Eliminar Vehículo">
+              <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+            </ion-button>
+          </div>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Modal Rediseñado para Crear/Editar Vehículo -->
+  <ion-modal [isOpen]="isModalOpen" (didDismiss)="cerrarModal()" class="custom-modal">
+    <ng-template>
+      <div class="modal-header-container">
+        <div class="modal-badge" [class.badge-edit]="modoEdicion" [class.badge-new]="!modoEdicion">
+          {{ modoEdicion ? '✏️ Modo Edición' : '✨ Nuevo Registro' }}
+        </div>
+        <h2>{{ modoEdicion ? 'Editar Información del Vehículo' : 'Registrar Nuevo Vehículo' }}</h2>
+        <p>{{ modoEdicion ? 'Actualice la placa, cliente o tipo de vehículo.' : 'Asocie un vehículo a un cliente propietario.' }}</p>
+      </div>
+
+      <ion-content class="ion-padding">
+        <form [formGroup]="vehiculoForm" (ngSubmit)="guardarVehiculo()">
+          <!-- Cliente Propietario -->
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="person-outline"></ion-icon> Cliente Propietario <span class="required-star">*</span>
+            </div>
+            <ion-select
+              formControlName="clienteId"
+              interface="action-sheet"
+              class="custom-field-input"
+              placeholder="Seleccione un cliente">
+              <ion-select-option *ngFor="let c of clientes" [value]="c.clienteId">
+                {{ c.nombre }} {{ c.apellidos }} (Cédula: {{ c.cedula }})
+              </ion-select-option>
+            </ion-select>
+            <div class="error-msg" *ngIf="vehiculoForm.get('clienteId')?.touched && vehiculoForm.get('clienteId')?.invalid">
+              El cliente propietario es obligatorio.
+            </div>
+          </div>
+
+          <!-- Tipo de Vehículo -->
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="pricetag-outline"></ion-icon> Tipo de Vehículo <span class="required-star">*</span>
+            </div>
+            <ion-select
+              formControlName="tipoVehiculoId"
+              interface="action-sheet"
+              class="custom-field-input"
+              placeholder="Seleccione el tipo de vehículo">
+              <ion-select-option *ngFor="let t of tiposVehiculo" [value]="t.tipoVehiculoId">
+                {{ t.descripcion }}
+              </ion-select-option>
+            </ion-select>
+            <div class="error-msg" *ngIf="vehiculoForm.get('tipoVehiculoId')?.touched && vehiculoForm.get('tipoVehiculoId')?.invalid">
+              El tipo de vehículo es obligatorio.
+            </div>
+          </div>
+
+          <!-- Placa -->
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="card-outline"></ion-icon> Número de Placa <span class="required-star">*</span>
+            </div>
+            <ion-input
+              formControlName="placa"
+              type="text"
+              class="custom-field-input"
+              placeholder="Ej: ABC-123">
+            </ion-input>
+            <div class="error-msg" *ngIf="vehiculoForm.get('placa')?.touched && vehiculoForm.get('placa')?.invalid">
+              La placa es obligatoria.
+            </div>
+          </div>
+
+          <!-- Marca -->
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="car-outline"></ion-icon> Marca <span class="required-star">*</span>
+            </div>
+            <ion-input
+              formControlName="marca"
+              type="text"
+              class="custom-field-input"
+              placeholder="Ej: Toyota">
+            </ion-input>
+            <div class="error-msg" *ngIf="vehiculoForm.get('marca')?.touched && vehiculoForm.get('marca')?.invalid">
+              La marca es obligatoria.
+            </div>
+          </div>
+
+          <!-- Modelo -->
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="car-sport-outline"></ion-icon> Modelo
+            </div>
+            <ion-input
+              formControlName="modelo"
+              type="text"
+              class="custom-field-input"
+              placeholder="Ej: Corolla">
+            </ion-input>
+          </div>
+
+          <!-- Color -->
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="color-palette-outline"></ion-icon> Color
+            </div>
+            <ion-input
+              formControlName="color"
+              type="text"
+              class="custom-field-input"
+              placeholder="Ej: Rojo">
+            </ion-input>
+          </div>
+
+          <!-- Modal Actions -->
+          <div class="modal-footer-actions">
+            <ion-button fill="outline" color="medium" (click)="cerrarModal()">
+              <ion-icon slot="start" name="close-circle-outline"></ion-icon>
+              Cancelar
+            </ion-button>
+            <ion-button type="submit" color="primary" class="save-btn">
+              <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+              {{ modoEdicion ? 'Guardar Cambios' : 'Crear Vehículo' }}
+            </ion-button>
+          </div>
+        </form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

@@ -1,0 +1,121 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Ingreso y Salida de Vehículos</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="abrirModalNuevoIngreso()">
+        <ion-icon slot="start" name="log-in-outline"></ion-icon>
+        Registrar Entrada
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page-bg ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="cargarDatos($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div *ngIf="cargando" class="spinner-container">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p>Cargando historial de ingresos...</p>
+  </div>
+
+  <div *ngIf="!cargando">
+    <div class="header-section">
+      <h2>Registro de Parqueo</h2>
+      <ion-badge color="primary">{{ espaciosDisponibles.length }} Espacios Libres</ion-badge>
+    </div>
+
+    <div *ngIf="ingresos.length === 0" class="empty-state">
+      <ion-icon name="log-in-outline"></ion-icon>
+      <p>No hay registros de ingreso. Presione <strong>Registrar Entrada</strong>.</p>
+    </div>
+
+    <ion-card *ngFor="let ing of ingresos" class="custom-card">
+      <ion-card-content>
+        <div class="card-header-row">
+          <div class="status-indicator" [class.active-ing]="ing.estado === 'ACTIVO'" [class.finished-ing]="ing.estado === 'FINALIZADO'">
+            <ion-icon [name]="ing.estado === 'ACTIVO' ? 'car-sport' : 'checkmark-done-circle'"></ion-icon>
+          </div>
+          <div class="ing-details">
+            <h3>
+              <strong>{{ ing.placa }}</strong> - {{ ing.marcaModelo }}
+              <ion-badge [color]="ing.estado === 'ACTIVO' ? 'warning' : 'medium'" class="ion-margin-start">
+                {{ ing.estado }}
+              </ion-badge>
+            </h3>
+            <p><ion-icon name="person-outline"></ion-icon> {{ ing.nombreCliente || 'Cliente General' }}</p>
+            <p><ion-icon name="location-outline"></ion-icon> Espacio: <strong>{{ ing.numeroEspacio }}</strong> ({{ ing.nombreParqueo }})</p>
+            <p><ion-icon name="time-outline"></ion-icon> Entrada: {{ ing.fechaIngreso | date:'dd/MM/yyyy hh:mm a' }}</p>
+            <p *ngIf="ing.fechaSalida"><ion-icon name="time"></ion-icon> Salida: {{ ing.fechaSalida | date:'dd/MM/yyyy hh:mm a' }}</p>
+          </div>
+          <div class="card-actions">
+            <ion-button *ngIf="ing.estado === 'ACTIVO'" color="success" size="small" (click)="registrarSalida(ing)">
+              <ion-icon slot="start" name="cash-outline"></ion-icon>
+              Facturar Salida
+            </ion-button>
+          </div>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Modal Rediseñado Registrar Entrada -->
+  <ion-modal [isOpen]="isModalOpen" (didDismiss)="cerrarModal()" class="custom-modal">
+    <ng-template>
+      <div class="modal-header-container">
+        <div class="modal-badge badge-new">🚗 Registro de Ingreso</div>
+        <h2>Registrar Entrada de Vehículo</h2>
+        <p>Seleccione el vehículo que ingresa y el espacio asignado.</p>
+      </div>
+
+      <ion-content class="ion-padding">
+        <form [formGroup]="ingresoForm" (ngSubmit)="guardarIngreso()">
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="car-sport-outline"></ion-icon> Vehículo que Ingresa <span class="required-star">*</span>
+            </div>
+            <ion-select
+              formControlName="vehiculoId"
+              interface="action-sheet"
+              class="custom-field-input"
+              placeholder="Seleccione un vehículo">
+              <ion-select-option *ngFor="let v of vehiculos" [value]="v.vehiculoId">
+                [{{ v.placa }}] {{ v.marca }} {{ v.modelo }} (Propietario: {{ v.nombreCliente }})
+              </ion-select-option>
+            </ion-select>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="checkbox-outline"></ion-icon> Espacio de Parqueo Libre <span class="required-star">*</span>
+            </div>
+            <ion-select
+              formControlName="espacioId"
+              interface="action-sheet"
+              class="custom-field-input"
+              placeholder="Seleccione espacio libre">
+              <ion-select-option *ngFor="let e of espaciosDisponibles" [value]="e.espacioId">
+                Espacio {{ e.numeroEspacio }} - {{ e.nombreParqueo }}
+              </ion-select-option>
+            </ion-select>
+          </div>
+
+          <div class="modal-footer-actions">
+            <ion-button fill="outline" color="medium" (click)="cerrarModal()">
+              <ion-icon slot="start" name="close-circle-outline"></ion-icon>
+              Cancelar
+            </ion-button>
+            <ion-button type="submit" color="primary" class="save-btn">
+              <ion-icon slot="start" name="log-in-outline"></ion-icon>
+              Confirmar Ingreso
+            </ion-button>
+          </div>
+        </form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

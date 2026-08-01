@@ -1,0 +1,27 @@
+## Build & IDE Output
+[Bb]in/
+[Oo]bj/
+.vs/
+.vscode/
+.idea/
+*.user
+*.userosscache
+*.suo
+
+## Node / Ionic
+node_modules/
+dist/
+www/
+.angular/
+.capacitor/
+
+## Android Build Outputs (except root apk)
+sistema-parqueos-app/android/.gradle/
+sistema-parqueos-app/android/build/
+sistema-parqueos-app/android/app/build/
+sistema-parqueos-app/android/local.properties
+sistema-parqueos-app/android/.idea/
+
+## Logs & Temp
+*.log
+*.tmp

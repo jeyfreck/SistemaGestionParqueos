@@ -1,0 +1,129 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Comprobantes de Facturación</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cargarFacturas()">
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page-bg ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="cargarFacturas($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div *ngIf="cargando" class="spinner-container">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p>Cargando facturas de parqueo...</p>
+  </div>
+
+  <div *ngIf="!cargando">
+    <div class="header-section">
+      <h2>Historial de Facturas</h2>
+      <ion-badge color="success">{{ facturas.length }} Emitidas</ion-badge>
+    </div>
+
+    <div *ngIf="facturas.length === 0" class="empty-state">
+      <ion-icon name="receipt-outline"></ion-icon>
+      <p>No hay facturas emitidas todavía.</p>
+    </div>
+
+    <ion-card *ngFor="let f of facturas" class="custom-card" (click)="verDetalle(f)">
+      <ion-card-content>
+        <div class="card-header-row">
+          <div class="invoice-icon">
+            <ion-icon name="document-text"></ion-icon>
+          </div>
+          <div class="invoice-details">
+            <h3>Factura #{{ f.facturaId }}</h3>
+            <p><ion-icon name="person-outline"></ion-icon> {{ f.nombreCliente }} ({{ f.cedulaCliente }})</p>
+            <p><ion-icon name="car-sport-outline"></ion-icon> Placa: <strong>{{ f.placa }}</strong> (Espacio: {{ f.numeroEspacio }})</p>
+            <p><ion-icon name="calendar-outline"></ion-icon> {{ f.fechaFactura | date:'dd/MM/yyyy hh:mm a' }}</p>
+          </div>
+          <div class="amount-tag">
+            <span>₡{{ f.montoTotal | number:'1.2-2' }}</span>
+            <small>{{ f.horasCobradas }} hrs</small>
+          </div>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Modal Detalle Factura -->
+  <ion-modal [isOpen]="isModalOpen" (didDismiss)="cerrarModal()">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar color="primary">
+          <ion-title>Comprobante de Pago #{{ facturaSeleccionada?.facturaId }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="cerrarModal()">
+              <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="ion-padding" *ngIf="facturaSeleccionada">
+        <div class="receipt-box">
+          <div class="receipt-header">
+            <ion-icon name="car-sport-outline" color="primary"></ion-icon>
+            <h3>SISTEMA DE GESTIÓN DE PARQUEOS</h3>
+            <p>Comprobante Oficial de Cobro</p>
+          </div>
+
+          <ion-list lines="full" class="receipt-list">
+            <ion-item>
+              <ion-label>N° Factura:</ion-label>
+              <ion-note slot="end">#{{ facturaSeleccionada.facturaId }}</ion-note>
+            </ion-item>
+            <ion-item>
+              <ion-label>Cliente:</ion-label>
+              <ion-note slot="end">{{ facturaSeleccionada.nombreCliente }}</ion-note>
+            </ion-item>
+            <ion-item>
+              <ion-label>Cédula:</ion-label>
+              <ion-note slot="end">{{ facturaSeleccionada.cedulaCliente }}</ion-note>
+            </ion-item>
+            <ion-item>
+              <ion-label>Placa Vehículo:</ion-label>
+              <ion-note slot="end"><strong>{{ facturaSeleccionada.placa }}</strong></ion-note>
+            </ion-item>
+            <ion-item>
+              <ion-label>Tipo Vehículo:</ion-label>
+              <ion-note slot="end">{{ facturaSeleccionada.tipoVehiculo }}</ion-note>
+            </ion-item>
+            <ion-item>
+              <ion-label>Espacio Parqueo:</ion-label>
+              <ion-note slot="end">{{ facturaSeleccionada.numeroEspacio }}</ion-note>
+            </ion-item>
+            <ion-item>
+              <ion-label>Hora Entrada:</ion-label>
+              <ion-note slot="end">{{ facturaSeleccionada.fechaIngreso | date:'dd/MM/yyyy hh:mm a' }}</ion-note>
+            </ion-item>
+            <ion-item>
+              <ion-label>Hora Salida:</ion-label>
+              <ion-note slot="end">{{ facturaSeleccionada.fechaSalida | date:'dd/MM/yyyy hh:mm a' }}</ion-note>
+            </ion-item>
+            <ion-item>
+              <ion-label>Tiempo Cobrado:</ion-label>
+              <ion-note slot="end">{{ facturaSeleccionada.horasCobradas }} Horas</ion-note>
+            </ion-item>
+            <ion-item class="total-row">
+              <ion-label><strong>MONTO TOTAL:</strong></ion-label>
+              <ion-note slot="end" color="success"><strong>₡{{ facturaSeleccionada.montoTotal | number:'1.2-2' }}</strong></ion-note>
+            </ion-item>
+          </ion-list>
+
+          <ion-button expand="block" color="primary" class="ion-margin-top" (click)="cerrarModal()">
+            Imprimir / Cerrar
+          </ion-button>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

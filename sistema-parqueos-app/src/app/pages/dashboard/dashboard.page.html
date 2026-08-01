@@ -1,0 +1,136 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Dashboard Principal</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="cargarDatos()">
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="dashboard-bg ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="cargarDatos($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div *ngIf="cargando" class="spinner-container">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p>Cargando indicadores...</p>
+  </div>
+
+  <div *ngIf="!cargando && resumen">
+    <!-- Header Welcome -->
+    <div class="welcome-banner">
+      <h2>Panel de Control</h2>
+      <p>Métricas y estado general de parqueos en tiempo real</p>
+    </div>
+
+    <!-- Cards Row -->
+    <ion-grid class="ion-no-padding">
+      <ion-row>
+        <!-- Card 1: Vehículos Ingresados Hoy -->
+        <ion-col size="12" size-md="6" size-lg="3">
+          <ion-card class="kpi-card bg-blue">
+            <ion-card-content>
+              <div class="kpi-icon"><ion-icon name="car-sport-outline"></ion-icon></div>
+              <div class="kpi-info">
+                <span class="kpi-title">Ingresados Hoy</span>
+                <h3 class="kpi-value">{{ resumen.vehiculosIngresadosHoy }}</h3>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <!-- Card 2: Espacios Disponibles -->
+        <ion-col size="12" size-md="6" size-lg="3">
+          <ion-card class="kpi-card bg-emerald">
+            <ion-card-content>
+              <div class="kpi-icon"><ion-icon name="checkbox-outline"></ion-icon></div>
+              <div class="kpi-info">
+                <span class="kpi-title">Espacios Disponibles</span>
+                <h3 class="kpi-value">{{ resumen.espaciosDisponibles }} / {{ resumen.totalEspacios }}</h3>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <!-- Card 3: Facturación Diaria -->
+        <ion-col size="12" size-md="6" size-lg="3">
+          <ion-card class="kpi-card bg-purple">
+            <ion-card-content>
+              <div class="kpi-icon"><ion-icon name="cash-outline"></ion-icon></div>
+              <div class="kpi-info">
+                <span class="kpi-title">Facturación Diaria</span>
+                <h3 class="kpi-value">₡{{ resumen.facturacionDiaria | number:'1.2-2' }}</h3>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+
+        <!-- Card 4: Facturación Mensual -->
+        <ion-col size="12" size-md="6" size-lg="3">
+          <ion-card class="kpi-card bg-amber">
+            <ion-card-content>
+              <div class="kpi-icon"><ion-icon name="calendar-outline"></ion-icon></div>
+              <div class="kpi-info">
+                <span class="kpi-title">Facturación Mensual</span>
+                <h3 class="kpi-value">₡{{ resumen.facturacionMensual | number:'1.2-2' }}</h3>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+
+    <!-- Main Section: Chart + Active Vehicles -->
+    <ion-row class="ion-margin-top">
+      <!-- Ocupación Chart Card -->
+      <ion-col size="12" size-lg="5">
+        <ion-card class="section-card">
+          <ion-card-header>
+            <ion-card-title>Ocupación de Parqueos</ion-card-title>
+          </ion-card-header>
+          <ion-card-content>
+            <div class="chart-wrapper">
+              <canvas #occupancyChart></canvas>
+            </div>
+          </ion-card-content>
+        </ion-card>
+      </ion-col>
+
+      <!-- Vehículos Activos Recientes -->
+      <ion-col size="12" size-lg="7">
+        <ion-card class="section-card">
+          <ion-card-header class="header-with-btn">
+            <ion-card-title>Vehículos Actualmente Parqueados</ion-card-title>
+            <ion-button size="small" fill="outline" routerLink="/ingresos">Ver Todos</ion-button>
+          </ion-card-header>
+          <ion-card-content>
+            <div *ngIf="resumen.ingresosRecientes.length === 0" class="empty-state">
+              <ion-icon name="car-outline"></ion-icon>
+              <p>No hay vehículos parqueados actualmente.</p>
+            </div>
+
+            <ion-list *ngIf="resumen.ingresosRecientes.length > 0" lines="full">
+              <ion-item *ngFor="let ing of resumen.ingresosRecientes">
+                <ion-icon slot="start" name="car-sport" color="primary"></ion-icon>
+                <ion-label>
+                  <h2><strong>{{ ing.placa }}</strong> - {{ ing.marcaModelo }}</h2>
+                  <p>Cliente: {{ ing.nombreCliente || 'Cliente General' }}</p>
+                  <p>Espacio: <ion-badge color="tertiary">{{ ing.numeroEspacio }}</ion-badge> ({{ ing.nombreParqueo }})</p>
+                </ion-label>
+                <ion-note slot="end" color="medium">
+                  {{ ing.fechaIngreso | date:'shortTime' }}
+                </ion-note>
+              </ion-item>
+            </ion-list>
+          </ion-card-content>
+        </ion-card>
+      </ion-col>
+    </ion-row>
+  </div>
+</ion-content>

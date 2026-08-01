@@ -1,0 +1,167 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Gestión de Clientes</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="abrirModalNuevo()">
+        <ion-icon slot="start" name="add-circle-outline"></ion-icon>
+        Nuevo Cliente
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page-bg ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="cargarClientes($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div *ngIf="cargando" class="spinner-container">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p>Cargando lista de clientes...</p>
+  </div>
+
+  <div *ngIf="!cargando">
+    <div class="header-section">
+      <h2>Clientes Registrados</h2>
+      <ion-badge color="primary">{{ clientes.length }} Total</ion-badge>
+    </div>
+
+    <div *ngIf="clientes.length === 0" class="empty-state">
+      <ion-icon name="people-outline"></ion-icon>
+      <p>No hay clientes registrados aún. Presione <strong>Nuevo Cliente</strong> para agregar uno.</p>
+    </div>
+
+    <ion-card *ngFor="let c of clientes" class="custom-card">
+      <ion-card-content>
+        <div class="card-header-row">
+          <div class="user-avatar">
+            {{ c.nombre.charAt(0) }}{{ c.apellidos.charAt(0) }}
+          </div>
+          <div class="user-details">
+            <h3>{{ c.nombre }} {{ c.apellidos }}</h3>
+            <p><ion-icon name="card-outline"></ion-icon> Cédula: <strong>{{ c.cedula }}</strong></p>
+            <p><ion-icon name="call-outline"></ion-icon> {{ c.telefono || 'Sin teléfono' }}</p>
+            <p><ion-icon name="mail-outline"></ion-icon> {{ c.correo || 'Sin correo' }}</p>
+          </div>
+          <div class="card-actions">
+            <ion-button fill="clear" color="tertiary" (click)="abrirModalEditar(c)" title="Editar Cliente">
+              <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+            </ion-button>
+            <ion-button fill="clear" color="danger" (click)="eliminarCliente(c)" title="Eliminar Cliente">
+              <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+            </ion-button>
+          </div>
+        </div>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <!-- Modal Rediseñado para Crear/Editar Cliente -->
+  <ion-modal [isOpen]="isModalOpen" (didDismiss)="cerrarModal()" class="custom-modal">
+    <ng-template>
+      <div class="modal-header-container">
+        <div class="modal-badge" [class.badge-edit]="modoEdicion" [class.badge-new]="!modoEdicion">
+          {{ modoEdicion ? '✏️ Modo Edición' : '✨ Nuevo Registro' }}
+        </div>
+        <h2>{{ modoEdicion ? 'Editar Información del Cliente' : 'Registrar Nuevo Cliente' }}</h2>
+        <p>{{ modoEdicion ? 'Modifique los campos requeridos y guarde los cambios.' : 'Ingrese los datos personales del cliente.' }}</p>
+      </div>
+
+      <ion-content class="ion-padding">
+        <form [formGroup]="clienteForm" (ngSubmit)="guardarCliente()">
+          <!-- Nombre -->
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="person-outline"></ion-icon> Nombre <span class="required-star">*</span>
+            </div>
+            <ion-input
+              formControlName="nombre"
+              type="text"
+              class="custom-field-input"
+              placeholder="Ingrese el nombre (Ej: Juan)">
+            </ion-input>
+            <div class="error-msg" *ngIf="clienteForm.get('nombre')?.touched && clienteForm.get('nombre')?.invalid">
+              El nombre es obligatorio.
+            </div>
+          </div>
+
+          <!-- Apellidos -->
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="person-circle-outline"></ion-icon> Apellidos <span class="required-star">*</span>
+            </div>
+            <ion-input
+              formControlName="apellidos"
+              type="text"
+              class="custom-field-input"
+              placeholder="Ingrese los apellidos (Ej: Pérez Gómez)">
+            </ion-input>
+            <div class="error-msg" *ngIf="clienteForm.get('apellidos')?.touched && clienteForm.get('apellidos')?.invalid">
+              Los apellidos son obligatorios.
+            </div>
+          </div>
+
+          <!-- Cédula -->
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="card-outline"></ion-icon> Cédula / Identificación <span class="required-star">*</span>
+            </div>
+            <ion-input
+              formControlName="cedula"
+              type="text"
+              class="custom-field-input"
+              placeholder="Ingrese número de cédula (Ej: 109870654)">
+            </ion-input>
+            <div class="error-msg" *ngIf="clienteForm.get('cedula')?.touched && clienteForm.get('cedula')?.invalid">
+              La cédula es obligatoria.
+            </div>
+          </div>
+
+          <!-- Teléfono -->
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="call-outline"></ion-icon> Teléfono de Contacto
+            </div>
+            <ion-input
+              formControlName="telefono"
+              type="tel"
+              class="custom-field-input"
+              placeholder="Ej: 8888-1234">
+            </ion-input>
+          </div>
+
+          <!-- Correo -->
+          <div class="field-group">
+            <div class="field-label">
+              <ion-icon name="mail-outline"></ion-icon> Correo Electrónico
+            </div>
+            <ion-input
+              formControlName="correo"
+              type="email"
+              class="custom-field-input"
+              placeholder="Ej: cliente@correo.com">
+            </ion-input>
+            <div class="error-msg" *ngIf="clienteForm.get('correo')?.touched && clienteForm.get('correo')?.invalid">
+              El correo electrónico ingresado no es válido.
+            </div>
+          </div>
+
+          <!-- Modal Actions -->
+          <div class="modal-footer-actions">
+            <ion-button fill="outline" color="medium" (click)="cerrarModal()">
+              <ion-icon slot="start" name="close-circle-outline"></ion-icon>
+              Cancelar
+            </ion-button>
+            <ion-button type="submit" color="primary" class="save-btn">
+              <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+              {{ modoEdicion ? 'Guardar Cambios' : 'Crear Cliente' }}
+            </ion-button>
+          </div>
+        </form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>
