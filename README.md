@@ -1,4 +1,11 @@
-# Sistema de Gestión de Parqueos
+# 🚗 Sistema de Gestión de Parqueos
+
+[![.NET](https://img.shields.io/badge/.NET-9.0_Web_API-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![C#](https://img.shields.io/badge/C%23-EF_Core_9-239120?style=for-the-badge&logo=csharp&logoColor=white)](https://learn.microsoft.com/dotnet/csharp/)
+[![SQL Server](https://img.shields.io/badge/SQL_Server-T--SQL-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/sql-server)
+[![Ionic](https://img.shields.io/badge/Ionic-7%2B-3880FF?style=for-the-badge&logo=ionic&logoColor=white)](https://ionicframework.com/)
+[![Angular](https://img.shields.io/badge/Angular-TypeScript-DD0031?style=for-the-badge&logo=angular&logoColor=white)](https://angular.dev/)
+[![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
 Solución integral y empresarial para la administración eficiente de estacionamientos, control de ingresos y salidas de vehículos, gestión de tarifas y facturación digital en tiempo real.
 
@@ -155,6 +162,10 @@ SistemaGestionParqueos/
 
 ---
 
+## 👤 Autor
+
+**Alexander Freckleton** ([@jeyfreck](https://github.com/jeyfreck))
+
 ## 📄 Licencia
 
-Este proyecto fue desarrollado con fines académicos e institucionales bajo licenciamiento abierto.
+Distribuido bajo la licencia [MIT](LICENSE).
